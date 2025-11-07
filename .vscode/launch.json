@@ -1,0 +1,140 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "AWS: Find any less than 2c/core",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--price-core-hour-max=0.02",
+        "--format=table",
+        "--memory-core-min=1",
+        "--memory-core-max=4",
+        "--architectures=x86_64",
+        "--sort-by=cpu+,price-spot-per-cpu,placement-spot+,stability-spot+",
+        "--placement-score-instances=50",
+      ]
+    },
+    {
+      "name": "AWS: matching types",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--instance-types=r5d.2xlarge,m5d.2xlarge,u7i-12tb.224xlarge",
+        "--format=plain",
+        "--architectures=x86_64",
+        "--sort-by=cpu+",
+        "--sort-by=price-spot",
+        "--sort-by=stability-spot+",
+      ]
+    },
+    {
+      "name": "AWS: matching 4 CPUs",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--cpus-min=4",
+        "--cpus-max=4",
+        "--price-core-hour-max=0.06",
+        "--format=plain",
+        "--memory-core-min=2",
+        "--local-disk-core-min=25",
+        "--architectures=x86_64",
+        "--sort-by=cpu+,price-spot,placement-spot+,stability-spot+",
+      ]
+    },
+    {
+      "name": "AWS: matching 8 CPUs",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--cpus-min=8",
+        "--cpus-max=8",
+        "--price-core-hour-max=0.05",
+        "--format=plain",
+        "--memory-core-min=4",
+        "--local-disk-core-min=50",
+        "--architectures=x86_64",
+        "--sort-by=cpu+",
+        "--sort-by=price-spot",
+        "--sort-by=stability-spot+",
+      ]
+    },
+    {
+      "name": "AWS: matching 16 CPUs",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--cpus-min=16",
+        "--cpus-max=16",
+        "--price-core-hour-max=0.05",
+        "--format=plain",
+        "--memory-core-min=4",
+        "--local-disk-core-min=50",
+        "--architectures=x86_64",
+        "--sort-by=cpu+",
+        "--sort-by=price-spot",
+        "--sort-by=stability-spot+",
+      ]
+    },
+    {
+      "name": "AWS: matching 64 CPUs",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--cpus-min=16",
+        "--cpus-max=16",
+        "--price-core-hour-max=0.05",
+        "--format=plain",
+        "--memory-core-min=4",
+        "--local-disk-core-min=50",
+        "--architectures=x86_64",
+        "--sort-by=cpu+",
+        "--sort-by=price-spot",
+        "--sort-by=stability-spot+",
+      ]
+    },
+    {
+      "name": "AWS: matching NVIDIA GPUs",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/handyman/cli/aws/pricing.py",
+      "console": "integratedTerminal",
+      "args": [
+        "find",
+        "--cpus-min=16",
+        "--price-core-hour-max=0.05",
+        "--format=plain",
+        "--memory-core-min=4",
+        "--local-disk-core-min=50",
+        "--architectures=x86_64",
+        "--gpu-mem-min=8",
+        "--gpu-manufacturer=NVIDIA",
+        "--sort-by=cpu+",
+        "--sort-by=price-spot",
+        "--sort-by=stability-spot+",
+      ]
+    }
+  ]
+}

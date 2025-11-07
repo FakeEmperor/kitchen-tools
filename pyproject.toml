@@ -1,0 +1,35 @@
+[tool.pdm.build]
+includes = ["handyman"]
+
+[project]
+authors = [{ name = "FakeEmperor" }]
+requires-python = "<4.0,>=3.10"
+name = "handyman"
+version = "0.1.0"
+description = ""
+readme = "README.md"
+dynamic = ["dependencies"]
+
+[dependency-groups]
+dev = [
+    "isort>=7.0.0",
+]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.pdm.dev-dependencies]
+lint = ["flake8", "black"]
+test = ["pytest", "pytest-cov", "pytest-django", "pytest-md-report"]
+doc = ["mkdocs"]
+
+[tool.black]
+line-length = 130
+target-version = ['py313']
+skip-string-normalization = false
+
+[tool.uv.sources]
+handyman = { workspace = true }
+
+[tool.uv]
+package = true
