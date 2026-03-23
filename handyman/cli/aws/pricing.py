@@ -78,15 +78,27 @@ logger = logging.getLogger(__name__)
 #         )
 
 
-def _filter_by_accelerator(instance_info: dict, accelerator_type: str, manufacturer: str | None, mem_min: int) -> bool:
-    if bool(instance_info) != (manufacturer is not None):
-        return False
-    if manufacturer is None or manufacturer == "*":
-        return True
-    for accelerator in instance_info.get(accelerator_type, []):
-        if accelerator["Manufacturer"].lower() != manufacturer:
+def _get_accelerator_info(instance_info: dict, accelerator_type: str) -> dict | None:
+    accelerator_info = instance_info.get(accelerator_type, [])
+    if not accelerator_info:
+        return None
+    accelerator_info = accelerator_info[0]
+    return {
+        "Manufacturer": accelerator_info["Manufacturer"],
+        "Count": accelerator_info["Count"],
+        "Name": accelerator_info["Name"],
+        "TotalMemoryInMiB": instance_info[f"Total{accelerator_type.rstrip('s')}MemoryInMiB"],
+        "MemoryInMiB": accelerator_info["MemoryInfo"]["SizeInMiB"],
+    }
+
+
+def _filter_by_accelerator(accelerator_info: dict | None, manufacturer: str | None, mem_min: int | None) -> bool:
+    if accelerator_info is None:
+        return manufacturer is None and mem_min is None
+    if manufacturer != "*" and manufacturer is not None:
+        if accelerator_info["Manufacturer"].lower() != manufacturer:
             return False
-    if mem_min is not None and instance_info[f"Total{accelerator_type.rstrip('s')}MemoryInMiB"] < 1024 * mem_min:
+    if mem_min is not None and accelerator_info["TotalMemoryInMiB"] < 1024 * mem_min:
         return False
     return True
 
@@ -192,7 +204,7 @@ def fetch_pricing(instance_types: list[str], region: str, format: str):
         raise ValueError(f"Unknown format", format)
 
 
-class CacheEntry:
+class CacheEntry(BaseModel):
     last_updated: datetime = Field(default_factory=lambda: datetime.now(tz=timezone.utc))
 
     @abstractmethod
@@ -200,11 +212,9 @@ class CacheEntry:
         self.last_updated = datetime.now(tz=timezone.utc)
 
 
-class CacheData(BaseModel):
-    regions: dict[str, "RegionCache"]
-
 class PricingDataCache(CacheEntry):
     price: float
+
 
 class PlacementScoreCache(CacheEntry):
     azs: dict[str, float]
@@ -215,6 +225,9 @@ class RegionCache(CacheEntry):
     ondemand_pricing_data: dict[str, PricingDataCache]
     spot_pricing_data: dict[str, PricingDataCache]
 
+
+class CacheData(BaseModel):
+    regions: dict[str, RegionCache]
 
 
 def populate_cache(cache: RegionCache, region: str, instance_types: list[str], client):
@@ -328,7 +341,7 @@ def find_matching_instances(
         if cache.regions.get(region) is None:
             logger.debug("Empty cache data, creating new cache...")
             cache.regions[region] = RegionCache()
-    
+
     sort_by = list(
         itertools.chain((sort_by_term.strip() for sort_by_arg in sort_by for sort_by_term in sort_by_arg.split(",")))
     )  # Supports comma-separated values
@@ -395,17 +408,14 @@ def find_matching_instances(
         cpus = instance_type["VCpuInfo"]["DefaultCores"]
         memory_gib = instance_type["MemoryInfo"]["SizeInMiB"] / 1024
         local_disk = instance_type.get("InstanceStorageInfo", {}).get("TotalSizeInGB", 0)
-
-        # Skip FPGA
-        if fpga_manufacturer is not None and not _filter_by_accelerator(
-            instance_type.get("FpgaInfo", {}), "Fpgas", manufacturer=fpga_manufacturer, mem_min=fpga_mem_min
-        ):
+        gpu_info = _get_accelerator_info(instance_type.get("GpuInfo", {}), "Gpus")
+        fpga_info = _get_accelerator_info(instance_type.get("FpgaInfo", {}), "Fpgas")
+        # Filter FPGA 
+        if not _filter_by_accelerator(fpga_info, manufacturer=fpga_manufacturer, mem_min=fpga_mem_min):
             logger.warning(f"Skipping {instance_type['InstanceType']} due to FPGA support and manufacturer: {fpga_manufacturer}")
             continue
-
-        if gpu_manufacturer is not None and not _filter_by_accelerator(
-            instance_type.get("GpuInfo", {}), "Gpus", manufacturer=gpu_manufacturer, mem_min=gpu_mem_min
-        ):
+        # Filter GPU
+        if not _filter_by_accelerator(gpu_info, manufacturer=gpu_manufacturer, mem_min=gpu_mem_min):
             logger.warning(f"Skipping {instance_type['InstanceType']} due to GPU support and manufacturer: {gpu_manufacturer}")
             continue
 
@@ -438,6 +448,8 @@ def find_matching_instances(
                 "CPUs": cpus,
                 "MemoryGiB": memory_gib,
                 "LocalDiskGiB": local_disk,
+                "GPU": gpu_info,
+                "FPGA": fpga_info,
             }
         )
     logger.warning(f"Found {len(matching_instances)} matching instance types in region {region}")
@@ -558,14 +570,15 @@ def find_matching_instances(
                 f"7d={(instance['spot_7d'] or 0) / (instance['CPUs'] or 1):.3f}"
                 f"\n  OnDemand($/h): {instance['ondemand'] or 0:.2f} ({instance['ondemand_description']})"
             )
+            if gpu := instance.get("GPU"):
+                print(f"  GPU: {gpu['Manufacturer']} {gpu["Name"]} - {gpu['Count']} x {gpu['MemoryInMiB'] / 1024:.2f}GiB")
+            if fpga := instance.get("FPGA"):
+                print(f"  FPGA: {fpga['Manufacturer']} {fpga["Name"]} - {fpga['Count']} x {fpga['MemoryInMiB'] / 1024:.2f}GiB")
+
         print("Aggregated placement score: ", placement_score_plain_repr)
     else:
         raise ValueError(f"Unknown format", format)
 
 
-if __name__ == "__main__":
-    main()
-if __name__ == "__main__":
-    main()
 if __name__ == "__main__":
     main()
